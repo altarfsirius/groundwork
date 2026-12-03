@@ -1140,7 +1140,7 @@ function renderTime(){
   var dts=ts.filter(function(x){return x.a!==null});
   var min=Math.min(TODAY-3,Math.min.apply(null,dts.map(function(x){return x.a})))-2;
   var max=Math.max(TODAY+20,Math.max.apply(null,dts.map(function(x){return x.b})))+3;
-  var sc=tzGet(),DW=tzDW(),days=max-min+1,W=days*DW;
+  var sc=tzGet(),DW=tzDW(),gm=tzRow()[4];if(max-min+1<gm)max=min+gm-1;var days=max-min+1,W=days*DW;
   /* Rev 63: collapse / expand sub-tasks on the timeline. A task is a parent when another dated task of the same project has an ID starting with its ID plus a dot. */
   var tk={},tcol=fwCol.tl||[];
   ts.forEach(function(x){if(x.t&&x.t.no){var a=x.t.no.split('.');for(var i=1;i<a.length;i++){var k=x.t.project+'|'+a.slice(0,i).join('.');tk[k]=(tk[k]||0)+1}}});
@@ -2128,7 +2128,7 @@ function wouldCycle(pid,pred,succ,exceptId){
 var GCOL={todo:'#7a8794',doing:'#2a6fb0',hold:'#8a7a14',review:'#7a4aa8',done:'#4d8f6b',cancelled:'#999'};/* Rev 110: renamed from GST, which a later var GST (document statuses) silently overwrote, so every bar was grey */
 function ganttOrd(){var v='no';try{v=store.get('apm-gord')||'no'}catch(e){}return (v==='date')?'date':'no'}
 /* ---------- Rev 119: time scale for Timeline and Gantt (daily, weekly, monthly, quarterly, half year, year) ---------- */
-var TZ=[['day','Daily',30,36],['week','Weekly',10,9],['month','Monthly',3,3],['quarter','Quarterly',1,1],['half','Half year',.5,.5],['year','Year',.25,.25]];
+var TZ=[['day','Daily',30,40,45],['week','Weekly',10,12,100],['month','Monthly',3,3,400],['quarter','Quarterly',1,1.4,800],['half','Half year',.5,.8,1100],['year','Year',.25,.4,1850]];
 function tzGet(){var v='day';try{v=store.get('apm-tz')||'day'}catch(e){}return TZ.some(function(x){return x[0]===v})?v:'day'}
 function tzRow(){return TZ.find(function(x){return x[0]===tzGet()})}
 function tzDW(){return tzRow()[2]}
@@ -2136,7 +2136,7 @@ function tzD(n){var d=dayS(n);return parseInt(d.slice(8),10)+' '+MONL[parseInt(d
 function tzDt(a,b,min,DW){return '<span class="tl-dt" style="left:'+((b-min+1)*DW+4)+'px">'+tzD(a)+' \u2013 '+tzD(b)+'</span>'}
 function tzW(n,DW){return Math.max(3,n*DW-2)}
 function tzSel(){var c=tzGet();return '<label class="note" for="ftz">Scale</label><select id="ftz" aria-label="Time scale: daily, weekly, monthly, quarterly, half year or year">'+TZ.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===c?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select>'}
-function tzKey(u,d){var dt=new Date(d*DAY),y=dt.getUTCFullYear(),m=dt.getUTCMonth();return u==='year'?y:u==='half'?y*2+(m>5?1:0):u==='quarter'?y*4+Math.floor(m/3):u==='month'?y*12+m:Math.floor((d+3)/7)}
+function tzKey(u,d){var dt=new Date(d*DAY),y=dt.getUTCFullYear(),m=dt.getUTCMonth();return u==='day'?d:u==='year'?y:u==='half'?y*2+(m>5?1:0):u==='quarter'?y*4+Math.floor(m/3):u==='month'?y*12+m:Math.floor((d+3)/7)}
 function tzGroups(u,min,max){var out=[],cur=null,n=0,f=min;for(var d=min;d<=max;d++){var k=tzKey(u,d);if(k!==cur){if(cur!==null)out.push({k:cur,f:f,n:n});cur=k;f=d;n=0}n++}out.push({k:cur,f:f,n:n});return out}
 function tzLab(u,g,long){var k=g.k;
   if(u==='year')return String(k);if(u==='half')return 'H'+(k%2+1);if(u==='quarter')return 'Q'+(k%4+1);
@@ -2169,7 +2169,7 @@ function renderGantt(m,pid){
     if(kr[x.k]!==kr[y.k])return kr[x.k]-kr[y.k];
     if(x.k==='p')return (x.s-y.s)||tlNoCmp(x.r.no,y.r.no,1);
     return tlNoCmp(x.r.no,y.r.no,1)});
-  var a0=Math.min.apply(null,dated.map(function(x){return x.s})),b0=Math.max.apply(null,dated.map(function(x){return x.e})),span=Math.max(1,b0-a0);
+  var a0=Math.min.apply(null,dated.map(function(x){return x.s})),b0=Math.max.apply(null,dated.map(function(x){return x.e}));var gmin=tzRow()[4];if(b0-a0<gmin)b0=a0+gmin;var span=Math.max(1,b0-a0);
   var pc=function(n){return ((n-a0)*100/span)};
   var cm={};c.nodes.forEach(function(n){cm[n.t.id]=n});
   var td=dayN(todayS());
@@ -2198,7 +2198,7 @@ function renderGantt(m,pid){
   var t=function(l,v){return '<div class="panel kpi"><div class="n" style="font-size:22px">'+v+'</div><div class="l">'+l+'</div></div>'};
   return fwHead(m)+'<div class="grid"><div class="s3">'+t('Calculated duration (days)',c.dur)+'</div><div class="s3">'+t('Dependencies used',c.deps)+'</div><div class="s3">'+t('Critical tasks',c.deps?crit.length:'-')+'</div><div class="s3">'+t('Calculated finish',dayS(c.P0+c.dur-1))+'</div></div>'+
    (c.deps?'':'<div class="banner" style="margin-top:12px">No dependencies are recorded, so every task is shown as independent and no critical path is marked. Add links in Task Dependencies.</div>')+
-   '<div class="panel" style="margin-top:14px"><h2>Gantt chart</h2>'+ctl+leg+'<div class="gt" role="group" aria-label="Gantt chart of planned dates"><div class="gt-in" style="min-width:max(760px,calc(var(--gl,200px) + '+Math.ceil(span*gpx)+'px))"><div class="gt-head"><div class="gt-lab">'+(mode==='task'?'Task':mode==='wbs'?'WBS':'WBS &amp; Task')+'</div><div class="gt-ax p">'+ax+'</div></div><div class="gt-grid">'+grid+'</div>'+body+'</div></div><div class="note" style="margin-top:8px">Bars show planned start and end dates. Rows follow the ID order, with sub-items under their parent. A WBS item takes its own dates, or the dates of its linked task.</div></div>'+
+   '<div class="panel" style="margin-top:14px"><h2>Gantt chart</h2>'+ctl+leg+'<div class="gt" role="group" aria-label="Gantt chart of planned dates"><div class="gt-in" style="min-width:max(100%,calc(var(--gl,250px) + '+Math.ceil(span*gpx)+'px))"><div class="gt-head"><div class="gt-lab">'+(mode==='task'?'Task':mode==='wbs'?'WBS':'WBS &amp; Task')+'</div><div class="gt-ax p">'+ax+'</div></div><div class="gt-grid">'+grid+'</div>'+body+'</div></div><div class="note" style="margin-top:8px">Bars show planned start and end dates. Rows follow the ID order, with sub-items under their parent. A WBS item takes its own dates, or the dates of its linked task.</div></div>'+
    '<div class="panel" style="margin-top:14px"><h2>Schedule calculation</h2><p class="note" style="margin:0 0 8px">Tap a row to open the task and edit it.</p><div class="tblw"><table class="tbl"><thead><tr><th>ID</th><th>Task</th><th>Days</th><th>Early start</th><th>Early finish</th><th>Float</th><th></th><th>Predecessors</th></tr></thead><tbody>'+trs+'</tbody></table></div><div class="note">Early dates come from the links and durations; they can differ from the planned dates you entered. Float is how many days a task can slip without moving the finish.</div></div>';
 }
 function gSel(mode,go){return '<label class="note" for="fshow">Show</label><select id="fshow" aria-label="Show: WBS, Task or both"><option value="task"'+(mode==='task'?' selected':'')+'>Task</option><option value="wbs"'+(mode==='wbs'?' selected':'')+'>WBS</option><option value="both"'+(mode==='both'?' selected':'')+'>WBS &amp; Task</option></select><label class="note" for="gord">Order</label><select id="gord" aria-label="Order of rows"><option value="no"'+(go==='no'?' selected':'')+'>By ID (parents with their sub-items)</option><option value="date"'+(go==='date'?' selected':'')+'>By start date</option></select>'+tzSel()}
