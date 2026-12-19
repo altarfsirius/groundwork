@@ -2,10 +2,10 @@
    Scope: the folder this file is served from. Caches the app shell only.
    NEVER caches or touches: *.supabase.co (database, auth, storage, edge functions), non-GET requests, or authenticated calls. */
 'use strict';
-var VERSION = 'apm-2026-11-29-r135';
+var VERSION = 'apm-2026-11-29-r136';
 var SHELL = VERSION + '-shell';
 var RUNTIME = VERSION + '-runtime';
-var SHELL_FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
+var SHELL_FILES = ['./', 'index.html', 'kb-img.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 /* cross-origin hosts whose static assets may be cached (library and fonts only) */
 var STATIC_HOSTS = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
